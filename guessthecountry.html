@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Guess the Country by Flag</title>
+
+<style>
+* {
+  box-sizing: border-box;
+  margin: 0;
+  font-family: Arial, sans-serif;
+}
+
+body {
+  background: linear-gradient(135deg, #4facfe, #00f2fe);
+  height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.container {
+  backdrop-filter: blur(15px);
+  background: rgba(255,255,255,0.15);
+  border-radius: 20px;
+  padding: 20px;
+  width: 95%;
+  max-width: 500px;
+  color: white;
+  text-align: center;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+}
+
+h1 {
+  margin-bottom: 10px;
+}
+
+select, button {
+  padding: 10px;
+  border-radius: 10px;
+  border: none;
+  margin: 10px 0;
+  cursor: pointer;
+}
+
+.flag {
+  width: 100%;
+  max-height: 180px;
+  margin: 20px 0;
+  border-radius: 10px;
+}
+
+.options button {
+  width: 100%;
+  margin: 5px 0;
+  background: rgba(255,255,255,0.2);
+  color: white;
+  transition: 0.3s;
+}
+
+.options button:hover {
+  background: rgba(255,255,255,0.4);
+}
+
+.correct {
+  background: #4CAF50 !important;
+}
+
+.wrong {
+  background: #f44336 !important;
+}
+
+.progress-bar {
+  width: 100%;
+  height: 10px;
+  background: rgba(255,255,255,0.3);
+  border-radius: 10px;
+  margin: 10px 0;
+}
+
+.progress {
+  height: 100%;
+  background: #00ffcc;
+  width: 0%;
+  border-radius: 10px;
+}
+
+@media(max-width:500px){
+  h1 { font-size: 18px; }
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+  <h1>Guess the Country</h1>
+
+  <div id="menu">
+    <select id="difficulty">
+      <option value="easy">Easy</option>
+      <option value="medium">Medium</option>
+      <option value="hard">Hard</option>
+    </select>
+    <br>
+    <button onclick="startGame()">Start Game</button>
+  </div>
+
+  <div id="game" style="display:none;">
+    <div class="progress-bar">
+      <div class="progress" id="progress"></div>
+    </div>
+    <p id="counter">1 / 25</p>
+
+    <img id="flag" class="flag" src="">
+
+    <div class="options" id="options"></div>
+  </div>
+</div>
+
+<!-- 🔊 SOUND EFFECTS -->
+<audio id="correctSound" src="https://www.soundjay.com/buttons/sounds/button-4.mp3"></audio>
+<audio id="wrongSound" src="https://www.soundjay.com/buttons/sounds/button-10.mp3"></audio>
+
+<script>
+// ===== COUNTRY DATA =====
+const countries = [ /* same list unchanged */ 
+{ name: "Afghanistan", code: "af" },{ name: "Albania", code: "al" },{ name: "Algeria", code: "dz" },
+{ name: "Andorra", code: "ad" },{ name: "Angola", code: "ao" },{ name: "Argentina", code: "ar" },
+{ name: "Armenia", code: "am" },{ name: "Australia", code: "au" },{ name: "Austria", code: "at" },
+{ name: "Azerbaijan", code: "az" },{ name: "Bahamas", code: "bs" },{ name: "Bahrain", code: "bh" },
+{ name: "Bangladesh", code: "bd" },{ name: "Barbados", code: "bb" },{ name: "Belarus", code: "by" },
+{ name: "Belgium", code: "be" },{ name: "Belize", code: "bz" },{ name: "Benin", code: "bj" },
+{ name: "Bhutan", code: "bt" },{ name: "Bolivia", code: "bo" },{ name: "Bosnia and Herzegovina", code: "ba" },
+{ name: "Botswana", code: "bw" },{ name: "Brazil", code: "br" },{ name: "Brunei", code: "bn" },
+{ name: "Bulgaria", code: "bg" },{ name: "Burkina Faso", code: "bf" },{ name: "Burundi", code: "bi" },
+{ name: "Cambodia", code: "kh" },{ name: "Cameroon", code: "cm" },{ name: "Canada", code: "ca" },
+{ name: "Cape Verde", code: "cv" },{ name: "Central African Republic", code: "cf" },
+{ name: "Chad", code: "td" },{ name: "Chile", code: "cl" },{ name: "China", code: "cn" },
+{ name: "Colombia", code: "co" },{ name: "Comoros", code: "km" },{ name: "Congo", code: "cg" },
+{ name: "Costa Rica", code: "cr" },{ name: "Croatia", code: "hr" },{ name: "Cuba", code: "cu" },
+{ name: "Cyprus", code: "cy" },{ name: "Czech Republic", code: "cz" },{ name: "Denmark", code: "dk" },
+{ name: "Djibouti", code: "dj" },{ name: "Dominica", code: "dm" },{ name: "Dominican Republic", code: "do" },
+{ name: "Ecuador", code: "ec" },{ name: "Egypt", code: "eg" },{ name: "El Salvador", code: "sv" },
+{ name: "Equatorial Guinea", code: "gq" },{ name: "Eritrea", code: "er" },{ name: "Estonia", code: "ee" },
+{ name: "Eswatini", code: "sz" },{ name: "Ethiopia", code: "et" },{ name: "Fiji", code: "fj" },
+{ name: "Finland", code: "fi" },{ name: "France", code: "fr" },{ name: "Gabon", code: "ga" },
+{ name: "Gambia", code: "gm" },{ name: "Georgia", code: "ge" },{ name: "Germany", code: "de" },
+{ name: "Ghana", code: "gh" },{ name: "Greece", code: "gr" },{ name: "Grenada", code: "gd" },
+{ name: "Guatemala", code: "gt" },{ name: "Guinea", code: "gn" },{ name: "Guyana", code: "gy" },
+{ name: "Haiti", code: "ht" },{ name: "Honduras", code: "hn" },{ name: "Hungary", code: "hu" },
+{ name: "Iceland", code: "is" },{ name: "India", code: "in" },{ name: "Indonesia", code: "id" },
+{ name: "Iran", code: "ir" },{ name: "Iraq", code: "iq" },{ name: "Ireland", code: "ie" },
+{ name: "Israel", code: "il" },{ name: "Italy", code: "it" },{ name: "Japan", code: "jp" },
+{ name: "Nepal", code: "np" },{ name: "United States", code: "us" },{ name: "United Kingdom", code: "gb" }
+];
+
+// ===== VARIABLES =====
+let quiz = [];
+let current = 0;
+let correctAnswer = null;
+
+// ===== START =====
+function startGame() {
+  const difficulty = document.getElementById("difficulty").value;
+
+  let pool;
+  if (difficulty === "easy") pool = countries.slice(0, 60);
+  else if (difficulty === "medium") pool = countries.slice(60, 130);
+  else pool = countries.slice(130);
+
+  quiz = shuffle(pool).slice(0, 25);
+  current = 0;
+
+  document.getElementById("menu").style.display = "none";
+  document.getElementById("game").style.display = "block";
+
+  loadQuestion();
+}
+
+// ===== LOAD =====
+function loadQuestion() {
+  let country = quiz[current];
+  correctAnswer = country.name;
+
+  document.getElementById("flag").src =
+    `https://flagcdn.com/w320/${country.code}.png`;
+
+  document.getElementById("counter").innerText =
+    `${current + 1} / 25`;
+
+  document.getElementById("progress").style.width =
+    ((current) / 25) * 100 + "%";
+
+  let options = [country.name];
+
+  while (options.length < 4) {
+    let rand = countries[Math.floor(Math.random() * countries.length)].name;
+    if (!options.includes(rand)) options.push(rand);
+  }
+
+  options = shuffle(options);
+
+  const container = document.getElementById("options");
+  container.innerHTML = "";
+
+  options.forEach(opt => {
+    let btn = document.createElement("button");
+    btn.innerText = opt;
+    btn.onclick = () => checkAnswer(btn, opt);
+    container.appendChild(btn);
+  });
+}
+
+// ===== CHECK ANSWER WITH SOUND =====
+function checkAnswer(button, answer) {
+  const buttons = document.querySelectorAll(".options button");
+
+  const correctSound = document.getElementById("correctSound");
+  const wrongSound = document.getElementById("wrongSound");
+
+  buttons.forEach(btn => btn.disabled = true);
+
+  if (answer === correctAnswer) {
+    button.classList.add("correct");
+    correctSound.currentTime = 0;
+    correctSound.play();
+  } else {
+    button.classList.add("wrong");
+    wrongSound.currentTime = 0;
+    wrongSound.play();
+
+    buttons.forEach(btn => {
+      if (btn.innerText === correctAnswer) {
+        btn.classList.add("correct");
+      }
+    });
+  }
+
+  setTimeout(() => {
+    current++;
+    if (current < 25) {
+      loadQuestion();
+    } else {
+      alert("Quiz Finished!");
+      location.reload();
+    }
+  }, Math.random() * 2000 + 2000);
+}
+
+// ===== SHUFFLE =====
+function shuffle(arr) {
+  return arr.sort(() => Math.random() - 0.5);
+}
+</script>
+
+</body>
+</html>
